@@ -1,6 +1,6 @@
 {
   "name": "krab-theme",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "New Year night with a pixel crab that reacts to everything in the chat. Command: /my-theme. Новогодняя ночь с крабом, который отзывается на всё в чате",
   "types": "./types/index.d.ts",
   "author": {

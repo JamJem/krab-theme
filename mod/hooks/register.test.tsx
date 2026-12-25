@@ -111,6 +111,8 @@ test('краб меняет занятие вместе с чатом: пишу�
   const still = await seenIn($)
   expect(still.alt).toMatch(/спит/)
   expect(PAUSED.test(still.source) && !CRAB_ONLY.test(still.source)).toBe(true)
+  // Снежный пых не застывает поверх спящего краба.
+  expect(still.source.includes('.puff{display:none}')).toBe(true)
   await clock.advance(10 * 60_000)
   await ($.prompt as unknown as { edit: (e: unknown) => Promise<unknown> }).edit({ origin: { kind: 'composer' }, text: '', cursor: 0, start: 0, end: 0, inputText: 'п' })
   await clock.advance(200)

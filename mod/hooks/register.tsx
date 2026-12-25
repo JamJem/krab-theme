@@ -69,7 +69,7 @@ const FPS = 12
 const STOP: Record<Motion, string> = {
   all: '',
   crab: '<style>*{animation-play-state:paused!important}.hero,.puff{animation-play-state:running!important}</style>',
-  none: '<style>*{animation-play-state:paused!important}</style>',
+  none: '<style>*{animation-play-state:paused!important}.puff{display:none}</style>',
 }
 
 /** Как часто краб смотрит, что нового в чате. */
