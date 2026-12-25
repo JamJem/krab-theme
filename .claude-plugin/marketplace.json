@@ -1,0 +1,6 @@
+{
+  "name": "krab-theme",
+  "description": "New Year night with a pixel crab for the Claude desktop app",
+  "owner": { "name": "fluxo159" },
+  "plugins": [{ "name": "krab-theme", "source": "./mod", "description": "New Year night with a pixel crab that reacts to everything in the chat. Новогодняя ночь с крабом, который отзывается на всё в чате" }]
+}
