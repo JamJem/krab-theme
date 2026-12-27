@@ -2,14 +2,16 @@ import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
-import { nightProblems } from './look'
+import { fujiProblems, neonProblems, nightProblems } from './look'
+import * as nature from './nature'
 import { CRABS, WORLD } from './new-year'
+import * as tokyo from './tokyo'
 
 const GLASS = { blur: 12, opacity: 0.5 }
 const backdrop = (scene: string) => ({ plugin: 'krab-theme', component: 'Backdrop', props: { scene, plugin: 'krab-theme', glass: GLASS } }) as const
 
 /** Приложение понарошку: помнит, какой фон стоит и какие команды есть. */
-function app(on: On, saved: Record<string, unknown> = {}) {
+function app(on: On, saved: Record<string, unknown> = {}, surface = 'desktop') {
   const seen = { scene: '', sets: [] as string[][], isStyleKnown: true }
   on('store.get', (_, e) => ({ value: saved[e.key] }))
   on('store.set', (_, e) => {
@@ -19,6 +21,7 @@ function app(on: On, saved: Record<string, unknown> = {}) {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', () => ({ value: undefined }))
   on('ui.log', () => ({ value: undefined }))
+  on('session.surfaces', () => ({ value: [surface] }) as never)
   on('theme.clear', () => {
     seen.scene = ''
     return { value: undefined }
@@ -38,8 +41,8 @@ const PAUSED = /\*\{animation-play-state:paused!important\}/
 const CRAB_ONLY = /paused!important\}\.hero,\.puff\{animation-play-state:running/
 
 /** Что нарисовано на фоне: подпись и сама картинка. */
-async function seenIn($: Engine, surface: 'desktop' | 'mobile' = 'desktop') {
-  const ui = await $.ui.mount({ ...backdrop('krab-new-year'), surface })
+async function seenIn($: Engine, surface: 'desktop' | 'mobile' = 'desktop', scene = 'krab-new-year') {
+  const ui = await $.ui.mount({ ...backdrop(scene), surface })
   const svg = (await ui.find({ type: 'Svg' })) as { props: { alt: string; source: string } } | undefined
   await ui.unmount()
   return { alt: String(svg?.props.alt), source: String(svg?.props.source) }
@@ -175,9 +178,9 @@ test('сохранённый выбор действует в новом чат�
   expect(seen.scene).toBe('')
 })
 
-test('если раньше была выбрана удалённая «Бумага», ставится новогодняя', async ($, on) => {
+test('если раньше была выбрана удалённая «Фукусима», ставится новогодняя', async ($, on) => {
   mock.clock(on)
-  const seen = app(on, { theme: 'paper' })
+  const seen = app(on, { theme: 'fukushima' })
   await $.session.start(START)
   expect(seen.scene).toBe('krab-new-year')
 })
@@ -199,12 +202,64 @@ test('карточка открывается командой, выбор на 
   await ui.unmount()
 })
 
-test('все картинки помещаются в пределы приложения и цвета рисуются', () => {
-  for (const crab of Object.values(CRABS)) {
-    const svg = WORLD[0] + '-99999.9s' + WORLD[1] + crab + ' '.repeat(140) + WORLD[2]
-    expect(svg.length < 111500).toBe(true)
-    // «/*» приложение принимает за начало комментария и фон не рисует.
-    expect(/<image|https?:\/\/(?!www\.w3\.org)|\/\*/.test(svg)).toBe(false)
+/** Приложение считает скобки во всей картинке, вместе с буквами рисунка, и глубже 128 её не рисует. */
+function depthOf(svg: string): number {
+  let depth = 0
+  let most = 0
+  for (const sign of svg) {
+    if ('([{'.includes(sign)) {
+      depth += 1
+      most = Math.max(most, depth)
+    } else if (')]}'.includes(sign)) {
+      depth -= 1
+    }
   }
-  expect(nightProblems.filter(line => line.startsWith('Desktop won')).length).toBe(0)
+
+  return depth === 0 ? most : Infinity
+}
+
+test('все картинки помещаются в пределы приложения и цвета рисуются', () => {
+  for (const { CRABS: crabs, WORLD: world } of [{ CRABS, WORLD }, nature, tokyo]) {
+    for (const crab of Object.values(crabs)) {
+      const svg = world[0] + '-99999.9s' + world[1] + crab + ' '.repeat(140) + world[2]
+      expect(svg.length < 111500).toBe(true)
+      // «/*» приложение принимает за начало комментария и фон не рисует.
+      expect(/<image|https?:\/\/(?!www\.w3\.org)|\/\*/.test(svg)).toBe(false)
+      expect(depthOf(svg) < 20).toBe(true)
+    }
+  }
+  expect([...nightProblems, ...fujiProblems, ...neonProblems].filter(line => line.startsWith('Desktop won')).length).toBe(0)
+})
+
+test('природа и Токио: включаются словом, фонари ярче во время работы, в тишине всё замирает', async ($, on) => {
+  const clock = mock.clock(on)
+  const saved: Record<string, unknown> = {}
+  const seen = app(on, saved)
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  await $.session.start(START)
+  await $.command.run({ command: 'my-theme', args: 'природа' })
+  expect(seen.scene).toBe('krab-nature')
+  expect(saved.theme).toBe('nature')
+  await $.command.run({ command: 'my-theme', args: 'Токио' })
+  expect(seen.scene).toBe('krab-tokyo')
+  expect(saved.theme).toBe('tokyo')
+  const both = async () => [await seenIn($, 'desktop', 'krab-nature'), await seenIn($, 'desktop', 'krab-tokyo')] as const
+  const isLit = (source: string) => source.includes('.lamp{opacity:1}')
+
+  await clock.advance(1600)
+  const [fuji, city] = await both()
+  expect(fuji.alt).toMatch(/у моря: краб жарит моти/)
+  expect(city.alt).toMatch(/улица Токио: краб ест рамен/)
+  expect(isLit(fuji.source) || isLit(city.source)).toBe(false)
+  await $.turn.start({ text: 'привет', turnId: 'a' } as never)
+  await clock.advance(3200)
+  for (const work of await both()) {
+    expect(work.alt).toMatch(/думает/)
+    expect(isLit(work.source)).toBe(true)
+    expect(CRAB_ONLY.test(work.source)).toBe(true)
+  }
+  await clock.advance(3 * 60_000)
+  for (const quiet of await both()) {
+    expect(PAUSED.test(quiet.source)).toBe(true)
+  }
 })

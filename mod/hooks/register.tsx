@@ -1,25 +1,34 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Mood, Motion, ThemeName } from '../types'
+import type { Mood, Motion, Shown, ThemeName } from '../types'
 import { born, endTurn, moodOf, moodOfTool, moodOfTools, motionOf, setStatus, setWork, startTurn, tap, typed } from './life'
 import type { Life } from './life'
-import { NEW_YEAR_SCENE, NIGHT, STYLE } from './look'
+import { NATURE, NATURE_SCENE, NEW_YEAR_SCENE, NIGHT, STYLE, TOKYO, TOKYO_SCENE } from './look'
+import * as nature from './nature'
 import { CRABS, WORLD } from './new-year'
+import * as tokyo from './tokyo'
 
 const COMMAND = 'my-theme'
 const shown = atom({ plugin: 'krab-theme', key: 'shown' } as const, { mood: 'idle', time: 0, motion: 'all' })
 const chosen = atom({ plugin: 'krab-theme', key: 'chosen' } as const, 'new-year')
 const isCardOpen = atom({ plugin: 'krab-theme', key: 'isCardOpen' } as const, false)
 
-const TITLES: Record<ThemeName, string> = { 'new-year': 'Новый год', off: 'Без темы' }
-const NAMES = ['new-year', 'off'] as const
+const TITLES: Record<ThemeName, string> = { 'new-year': 'Новый год', nature: 'Природа Японии', tokyo: 'Токио', off: 'Без темы' }
+const NAMES = ['new-year', 'nature', 'tokyo', 'off'] as const
 
 const WORDS: Record<string, ThemeName> = {
   'новый год': 'new-year',
   'новый': 'new-year',
   'зима': 'new-year',
   'on': 'new-year',
+  'природа': 'nature',
+  'природа японии': 'nature',
+  'фудзи': 'nature',
+  'nature': 'nature',
+  'токио': 'tokyo',
+  'неон': 'tokyo',
+  'tokyo': 'tokyo',
   'выкл': 'off',
   'off': 'off',
 }
@@ -72,8 +81,24 @@ const STOP: Record<Motion, string> = {
   none: '<style>*{animation-play-state:paused!important}.puff{display:none}</style>',
 }
 
+/** В Японии другие слова для занятий, где рисунок свой. */
+const NATURE_ALT: Partial<Record<Mood, string>> = {
+  idle: 'жарит моти',
+  long: 'толчёт рис для моти, пока идёт команда',
+}
+
+const TOKYO_ALT: Partial<Record<Mood, string>> = {
+  idle: 'ест рамен под вывесками',
+  long: 'танцует со светящимися палочками, пока идёт команда',
+}
+
 /** Как часто краб смотрит, что нового в чате. */
 const LOOK_MS = 150
+
+/** Миллисекунды в секунды, ровно на кадр. */
+function onFrame(ms: number): number {
+  return Math.round((ms * FPS) / 1000) / FPS
+}
 
 type Note = (life: Life, at: number) => void
 
@@ -140,7 +165,7 @@ async function look($: EngineInterface): Promise<void> {
         walked += at - movesFrom
       }
       movesFrom = move.motion === 'all' ? at : undefined
-      await update($, shown, () => ({ mood: next, time: Math.round((walked * FPS) / 1000) / FPS, motion: move.motion }))
+      await update($, shown, () => ({ mood: next, time: onFrame(walked), motion: move.motion }))
     }
   } finally {
     isLooking = false
@@ -151,31 +176,62 @@ async function look($: EngineInterface): Promise<void> {
 const SETTLE_MS = 2000
 
 async function putOn($: EngineInterface): Promise<void> {
-  if ((await read($, chosen)) === 'off') {
+  const name = await read($, chosen)
+
+  if (name === 'off') {
     return
   }
 
+  const look = { 'new-year': NIGHT, nature: NATURE, tokyo: TOKYO }[name]
+
   try {
-    await $.theme.set({ ...NIGHT, style: STYLE })
+    await $.theme.set({ ...look, style: STYLE })
   } catch (error) {
     // Старая версия приложения не знает оформления сообщений: ставим цвета и фон.
     $.ui.log(String(error))
-    await $.theme.set(NIGHT)
+    await $.theme.set(look)
   }
 }
 
-/** Запоминает выбор для всех чатов и сразу показывает его в этом. */
-async function choose($: EngineInterface, name: ThemeName): Promise<void> {
-  await update($, chosen, () => name)
+/** Запоминает выбор для всех чатов и сразу показывает его в этом. Возвращает ответ человеку. */
+async function choose($: EngineInterface, name: ThemeName): Promise<string> {
   await update($, isCardOpen, () => false)
+  await update($, chosen, () => name)
   await $.store.set('theme', name)
   await (name === 'off' ? $.theme.clear() : putOn($))
+
+  return name === 'off' ? 'Тема выключена.' : `Тема: ${TITLES[name]}.`
+}
+
+type Scene = {
+  world: readonly [string, string, string]
+  crabs: Record<Mood, string>
+  /** Начало подписи к картинке. */
+  place: string
+  /** Другие слова для занятий, где рисунок свой. */
+  alt: Partial<Record<Mood, string>>
+}
+
+const SCENES: Record<string, Scene> = {
+  [NEW_YEAR_SCENE]: { world: WORLD, crabs: CRABS, place: 'Новогодняя ночь', alt: {} },
+  [NATURE_SCENE]: { world: nature.WORLD, crabs: nature.CRABS, place: 'Первый рассвет года у моря', alt: NATURE_ALT },
+  [TOKYO_SCENE]: { world: tokyo.WORLD, crabs: tokyo.CRABS, place: 'Дождливая улица Токио', alt: TOKYO_ALT },
+}
+
+/** Картинка фона и подпись к ней. Время назад со знаком минус: пейзаж продолжает двигаться с того места, где был. */
+function draw(scene: Scene, { mood, time, motion }: Shown): { source: string; alt: string } {
+  const [start, world, near] = scene.world
+
+  return {
+    source: `${start}-${time.toFixed(4)}s${world}${scene.crabs[mood]}${STOP[motion]}${near}`,
+    alt: `${scene.place}: краб ${scene.alt[mood] ?? ALT[mood]}`,
+  }
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    await $.command.register({ name: COMMAND, description: 'Своя тема чата: новый год или выкл. Без слов — карточка с выбором' })
+    await $.command.register({ name: COMMAND, description: 'Своя тема чата: новый год, природа, токио или выкл. Без слов — карточка с выбором' })
     const saved = await $.store.get('theme')
     const known = NAMES.find(name => name === saved)
 
@@ -285,7 +341,7 @@ export const register: Register = on => {
 
   // Щелчок по фону.
   on('ui.pointer', (_, e, next) => {
-    if (e.scene === NEW_YEAR_SCENE) {
+    if (Object.hasOwn(SCENES, e.scene)) {
       react(tap)
     }
 
@@ -304,12 +360,10 @@ export const register: Register = on => {
     const name = Object.hasOwn(WORDS, word) ? WORDS[word] : undefined
 
     if (name === undefined) {
-      return { text: `Нет темы «${word}». Есть: новый год, выкл.` }
+      return { text: `Нет темы «${word}». Есть: новый год, природа, токио, выкл.` }
     }
 
-    await choose($, name)
-
-    return { text: name === 'off' ? 'Тема выключена.' : `Тема: ${TITLES[name]}.` }
+    return { text: await choose($, name) }
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -327,7 +381,7 @@ export const register: Register = on => {
           {NAMES.map(name => {
             const label = name === now ? `✓ ${TITLES[name]}` : TITLES[name]
 
-            return <Button key={name} label={label} onPress={() => choose($, name)}>{label}</Button>
+            return <Button key={name} label={label} onPress={() => void choose($, name)}>{label}</Button>
           })}
           <Button key="close" label="Закрыть" role="dismiss" onPress={() => update($, isCardOpen, () => false)}>Закрыть</Button>
         </Box>
@@ -336,15 +390,15 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
-    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== NEW_YEAR_SCENE) {
+    const scene = Object.hasOwn(SCENES, e.props.scene) ? SCENES[e.props.scene] : undefined
+
+    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || scene === undefined) {
       return next(e)
     }
 
     const { Svg } = $.ui.resolve(e)
-    const { mood, time, motion } = await read($, shown)
-    const [start, world, near] = WORLD
+    const { source, alt } = draw(scene, await read($, shown))
 
-    // Время назад со знаком минус: пейзаж продолжает двигаться с того места, где был.
-    return <Svg source={`${start}-${time.toFixed(4)}s${world}${CRABS[mood]}${STOP[motion]}${near}`} alt={`Новогодняя ночь: краб ${ALT[mood]}`} isInteractive />
+    return <Svg source={source} alt={alt} isInteractive />
   })
 }

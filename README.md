@@ -1,10 +1,20 @@
 ![New Year night: a crab dances, writes code, celebrates and waits by the tree](media/theme.gif)
 
-# Crab theme for Claude Code
+# Crab themes for Claude Code
 
 [По-русски](README.ru.md)
 
-A dark New Year night for the Claude desktop app, drawn with text characters. A pixel crab by the tree shows what is happening in the chat.
+Three dark New Year themes for the Claude desktop app, drawn with text characters. In each one a pixel crab shows what is happening in the chat.
+
+**New Year** (above): a tree in snowy mountains, the moon and northern lights.
+
+**Nature of Japan**: the first sunrise of the year by the sea, with Mount Fuji. The crab grills mochi.
+
+![Sunrise by the sea: Mount Fuji, a red sun behind the rocks, kites and a crab grilling mochi](media/nature.jpg)
+
+**Tokyo**: a rainy street with neon signs. The crab eats ramen.
+
+![Rainy Tokyo street at night: neon signs, towers and a crab eating ramen](media/tokyo.jpg)
 
 ## The crab reacts to everything
 
@@ -27,10 +37,12 @@ The background is drawn in the desktop app (Code tab). A terminal window can't s
 ## Use
 
 - `/my-theme` opens a card to pick from
-- `/my-theme on` turns the theme on
+- `/my-theme on` turns on New Year
+- `/my-theme nature` turns on Nature of Japan
+- `/my-theme tokyo` turns on Tokyo
 - `/my-theme off` turns it off
 
-Your choice is remembered for every chat. The theme is always dark, and its own texts are in Russian.
+Your choice is remembered for every chat. The themes are always dark, and their own texts are in Russian.
 
 ## Light on the battery
 
@@ -44,7 +56,7 @@ claude plugin test mod
 
 ## Privacy and license
 
-The mod sends nothing anywhere. It stores one thing on your computer: whether the theme is on.
+The mod sends nothing anywhere. It stores one thing on your computer: which theme you chose.
 
 The code is under [MIT](LICENSE), except `mod/hooks/make-colors.js` and `make-colors.d.ts`, the color helper that Claude Code gives to mod authors.
 
