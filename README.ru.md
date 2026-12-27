@@ -24,12 +24,12 @@
 
 ## Как поставить
 
-**В приложении Claude:** в чате на вкладке Code нажми **+** рядом с полем ввода → **Plugins** → **Add marketplace**, впиши `fluxo159/krab-theme`, затем **Add plugin**.
+**В приложении Claude:** в чате на вкладке Code нажми **+** рядом с полем ввода → **Plugins** → **Add marketplace**, впиши `JamJem/krab-theme`, затем **Add plugin**.
 
 **Через терминал:**
 
 ```bash
-claude plugin install krab-theme --marketplace fluxo159/krab-theme
+claude plugin install krab-theme --marketplace JamJem/krab-theme
 ```
 
 Фон виден в приложении на вкладке Code. В окне терминала его не будет.

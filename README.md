@@ -24,12 +24,12 @@ It writes along while you type, catches your message, thinks, reads, searches, c
 
 ## Install
 
-**Claude desktop app:** in a Code chat click **+** next to the message box → **Plugins** → **Add marketplace**, enter `fluxo159/krab-theme`, then **Add plugin**.
+**Claude desktop app:** in a Code chat click **+** next to the message box → **Plugins** → **Add marketplace**, enter `JamJem/krab-theme`, then **Add plugin**.
 
 **Terminal:**
 
 ```bash
-claude plugin install krab-theme --marketplace fluxo159/krab-theme
+claude plugin install krab-theme --marketplace JamJem/krab-theme
 ```
 
 The background is drawn in the desktop app (Code tab). A terminal window can't show it.

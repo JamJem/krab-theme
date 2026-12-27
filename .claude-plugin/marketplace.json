@@ -1,6 +1,6 @@
 {
   "name": "krab-theme",
   "description": "New Year themes with a pixel crab for the Claude desktop app",
-  "owner": { "name": "fluxo159" },
+  "owner": { "name": "JamJem" },
   "plugins": [{ "name": "krab-theme", "source": "./mod", "description": "Three New Year themes drawn with text characters, with a pixel crab that reacts to everything in the chat. Три новогодние темы символами с крабом, который отзывается на всё в чате" }]
 }

@@ -4,7 +4,7 @@
   "description": "Three New Year themes drawn with text characters: a tree in the mountains, sunrise by Mount Fuji and rainy neon Tokyo. A pixel crab reacts to everything in the chat. Command: /my-theme. Три новогодние темы символами с крабом, который отзывается на всё в чате",
   "types": "./types/index.d.ts",
   "author": {
-    "name": "fluxo159"
+    "name": "JamJem"
   },
   "license": "MIT"
 }
